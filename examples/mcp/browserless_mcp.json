@@ -1,0 +1,16 @@
+{
+  "name": "browserless",
+  "type": "mcp",
+  "description": "Browserless hosted MCP server: cloud browser automation",
+  "enabled": true,
+  "mcp_server": {
+    "url": "https://mcp.browserless.io/mcp",
+    "transport": "http",
+    "timeout": 120,
+    "headers": {
+      "Authorization": "Bearer ${BROWSERLESS_TOKEN}",
+      "x-browserless-api-url": "${BROWSERLESS_API_URL}",
+      "User-Agent": "spoon-core (Browserless MCP example)"
+    }
+  }
+}

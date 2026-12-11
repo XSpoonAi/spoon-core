@@ -1,0 +1,5 @@
+# Compatible with Spoon's existing MCPTool transport imports (same pins as the
+# Parallel MCP example). Verified with mcp 1.16.0, which FastMCP 2.12.5 installs.
+fastmcp==2.12.5
+# MCP 1.16 uses a Pydantic helper removed in 2.12.
+pydantic>=2.10.4,<2.12
