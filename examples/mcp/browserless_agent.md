@@ -6,6 +6,13 @@ The LLM decides the clicks, typing and page reads. The browser runs on
 Browserless. It is an opt-in example: nothing in SpoonOS changes, and no agent
 gets Browserless tools unless you run this script or reuse its code.
 
+Browserless works alongside content-retrieval tools such as Firecrawl rather
+than replacing them. Firecrawl gets web content to the agent. Browserless gives
+the agent a browser to act in: it clicks through search and filter controls,
+fills and submits forms, stays logged in across steps, and handles CAPTCHAs it
+meets on the way. See [What else Browserless unlocks](#what-else-browserless-unlocks)
+for features beyond this example.
+
 The example connects with Spoon's existing `MCPTool` over Streamable HTTP. It
 gives the agent two tools:
 
@@ -288,9 +295,74 @@ for more.
 | `Run failed: LLM provider error: [openai] Provider service unavailable`, after `Invalid timeout: expected ... httpx2.Timeout` | openai 3.x is installed. Reinstall with `examples/mcp/requirements-browserless.txt`, which pins `openai<3`. |
 | `The agent stopped ... without calling submit_results` | The model ran out of steps or stopped early. Raise `--max-steps`, or use a stronger model. |
 
+## What else Browserless unlocks
+
+This example covers the browser agent, kept-alive sessions, a residential
+proxy and `solve`. The features below are documented by Browserless but are
+not exercised here.
+
+**More options on `browserless_agent`.** Pass them on the first call through
+`creation_options` (see [Reuse](#reuse-in-your-own-agent)), for example
+`{"profile": "my-login"}`:
+
+- `profile` starts the browser already signed in from a saved
+  [authenticated profile](https://docs.browserless.io/baas/features/authenticated-profiles)
+  (cookies, localStorage and IndexedDB). `createProfile` opens a session for
+  saving one.
+- `integrationId` connects a
+  [1Password integration](https://docs.browserless.io/baas/features/1password),
+  so the agent can fill a stored login with `loadSecret` without the password
+  going into the prompt.
+- `emulationOs` and `emulatedDevice` switch to a Windows, macOS, Android or
+  iOS identity, including specific phones and tablets
+  ([OS emulation](https://docs.browserless.io/baas/bot-detection/os-emulation)).
+- `record` arms screen recording. `stopRecording` returns a WebM link.
+
+**Other tools on the same server.** The
+[Browserless MCP server](https://docs.browserless.io/mcp/browserless-mcp-server/setup#tools)
+also exposes stateless tools. Add one to an agent with its own `MCPTool`,
+using the same `mcp_config` and the tool's name:
+
+- `browserless_function` runs your own Puppeteer code in a cloud browser.
+- `browserless_export` saves a page as HTML, PDF, an image, or an offline ZIP
+  with its assets.
+- `browserless_performance` runs a Lighthouse audit (performance,
+  accessibility, SEO, best practices).
+- `browserless_smartscraper`, `browserless_crawl`, `browserless_map` and
+  `browserless_search` cover one-off page reads, crawls, site maps and web
+  search on the same token.
+- Read-only [account tools](https://docs.browserless.io/mcp/account-tools)
+  report plan, usage, request logs, running sessions and saved profiles.
+
+**Beyond MCP.**
+
+- [Browsers as a Service](https://docs.browserless.io/baas/start) runs your
+  existing Puppeteer or Playwright code on managed browsers over WebSocket.
+- [BrowserQL](https://docs.browserless.io/browserql/start) is a GraphQL API
+  built for sites that resist automation, with stealth, CAPTCHA solving and
+  human-like input.
+- [REST APIs](https://docs.browserless.io/rest-apis/intro) return
+  screenshots, PDFs and page content in one HTTP call.
+- [Hybrid automation](https://docs.browserless.io/baas/monitor-sessions/hybrid-automation)
+  hands a running session to a person through a live URL, for a 2FA code or a
+  step the agent can't finish, then resumes.
+- [Session replay](https://docs.browserless.io/baas/monitor-sessions/session-replay)
+  records sessions so you can watch what an agent did in the dashboard.
+- [Stealth routes](https://docs.browserless.io/baas/bot-detection/stealth),
+  [proxies](https://docs.browserless.io/baas/bot-detection/proxies) and
+  [CAPTCHA solving](https://docs.browserless.io/baas/bot-detection/captchas)
+  (Cloudflare, reCAPTCHA, hCaptcha, DataDome, Akamai and others) are covered
+  in the [bot detection overview](https://docs.browserless.io/baas/bot-detection/overview).
+- [Self-hosting](https://docs.browserless.io/enterprise/open-source) with the
+  open-source Docker image, or Enterprise and private deployments.
+
+Start at [docs.browserless.io](https://docs.browserless.io/) or
+[browserless.io](https://www.browserless.io/).
+
 ## Reuse in your own agent
 
 Import `load_mcp_config`, `create_browserless_server`, `discover_agent_tool`
 and `BrowserSessionTool.from_server_schema()` to give any SpoonOS agent a
-persistent Browserless browser. Call `await browser.close()` and
-`await server.cleanup()` in a `finally` block.
+persistent Browserless browser. Pass first-call options such as `proxy` or
+`profile` to `from_server_schema()` as `creation_options`. Call
+`await browser.close()` and `await server.cleanup()` in a `finally` block.
