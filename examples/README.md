@@ -45,6 +45,7 @@ Runnable SpoonAI examples and configs.
 
 Model Context Protocol demos for calling external tools. 
 - [Parallel MCP](mcp/parallel_search.md): opt-in, keyless web search and page fetch through `MCPTool`, without an LLM. Run `python -m examples.mcp.parallel_search_demo` after following its setup instructions.
+- [Browserless MCP agent](mcp/browserless_agent.md): opt-in SpoonOS agent that searches, filters and opens pages in a Browserless cloud browser, keeps one browser session across steps, and returns verified structured results. Optional Turnstile form scenario shows CAPTCHA solving with `solve`. Needs `BROWSERLESS_TOKEN` and an LLM key. Run `python -m examples.mcp.browserless_agent_demo`.
 - Scripts: `deepwiki_demo.py`, `mcp_thirdweb_collection.py`, `SpoonThirdWebagent.py`, `spoon_search_agent.py`
 - Typical prereqs: Python deps; LLM key; Thirdweb `client_id`; `TAVILY_API_KEY`; port 8765 free for FastMCP.
 - Run from repo root, e.g.:
