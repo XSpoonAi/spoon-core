@@ -57,9 +57,10 @@ pip install -e . -r examples/mcp/requirements-browserless.txt
 ```
 
 The requirements pin FastMCP 2.12.5, which installs MCP 1.16.0 and provides
-the transport classes `MCPTool` imports, and Pydantic `<2.12`. The mocked
-tests in this PR were run with Python 3.12, fastmcp 2.12.5, mcp 1.16.0,
-pydantic 2.11.10, openai 3.66.0 and anthropic 2.20.0. The tool schemas were
+the transport classes `MCPTool` imports, Pydantic `<2.12`, and `openai<3`
+(openai 3.x moved to `httpx2`, and Spoon's OpenAI-compatible providers then
+fail to start). The live runs used Python 3.12, fastmcp 2.12.5, mcp 1.16.0,
+pydantic 2.11.10 and openai 2.54.0 with an OpenAI key. The tool schemas were
 checked against `@browserless.io/mcp` 1.55.0.
 
 ## Configure
@@ -132,9 +133,11 @@ The default task is the following: search the catalog for "wireless", keep
 only Audio products, sort by price (low to high), and return up to three
 products with their details.
 
-The output below is **illustrative**. It shows the shape of the result,
-filled with the values the sandbox listed for this search when we browsed it
-manually. It is not captured from a live Browserless run.
+The output below comes from a live run against the hosted Browserless MCP
+server on 2026-12-11, using SpoonOS's default OpenAI model (`gpt-5.4`). It
+took 51 seconds. Each product's `specs` is shortened to two entries here; the
+run returned all of them. The model chooses its own steps, so your `calls`
+and `methods` may differ.
 
 ```json
 {
@@ -180,8 +183,8 @@ manually. It is not captured from a live Browserless run.
   },
   "verification": {"ok": true, "problems": [], "warnings": []},
   "browser": {
-    "calls": 7,
-    "methods": ["goto", "snapshot", "type", "click", "snapshot", "click", "snapshot", "select", "text", "goto", "text", "goto", "text", "goto", "text"],
+    "calls": 8,
+    "methods": ["goto", "snapshot", "type", "click", "snapshot", "click", "snapshot", "select", "text", "snapshot", "goto", "text", "goto", "text", "goto", "text"],
     "session_kept": true,
     "session_closed": true
   }
@@ -234,7 +237,12 @@ but they do not guarantee every check is passed. Start without a proxy, and
 add one only when a site blocks you. The default `catalog` scenario does not
 need a proxy or a CAPTCHA solve. The `turnstile-form` scenario is the place to
 try `solve` on a target that exists for testing. Read its `captcha_found`,
-`captcha_solved` and `verification` fields to see what actually happened. See
+`captcha_solved` and `verification` fields to see what actually happened.
+In one live run on 2026-12-11 with `--proxy residential` (48 seconds, 5
+browser calls), the agent ran `solve`, submitted the form and read the
+sandbox's confirmation text. That is a single run on one test site. It does
+not show whether the form would have failed without `solve`, or how other
+sites behave. See
 the Browserless [bot detection guide](https://docs.browserless.io/baas/bot-detection/overview)
 for more.
 
@@ -277,6 +285,7 @@ for more.
 | `TimeoutError` or `Run failed: TimeoutError` | A single browser call took longer than 120 s, or the whole run hit `--timeout`. Raise `--timeout` for long tasks; the browser is closed either way. |
 | `BrowserSessionLost` | The server returned a different handle or none. Rerun. If a browser sits idle for more than 15 minutes, Browserless closes it, and a later call with the old handle would open a blank page, so keep runs short. A `404 Session not found` from the MCP layer means an idle MCP session expired; `MCPTool` opens a new one on the next call. |
 | Results empty, or verification lists problems | The agent may have hit a block page or missed a control. Run with `-v` to see each command. Retry with `--proxy residential` if the site blocks datacenter IPs. For CAPTCHAs, use the `solve` command; see the `turnstile-form` scenario. |
+| `Run failed: LLM provider error: [openai] Provider service unavailable`, after `Invalid timeout: expected ... httpx2.Timeout` | openai 3.x is installed. Reinstall with `examples/mcp/requirements-browserless.txt`, which pins `openai<3`. |
 | `The agent stopped ... without calling submit_results` | The model ran out of steps or stopped early. Raise `--max-steps`, or use a stronger model. |
 
 ## Reuse in your own agent

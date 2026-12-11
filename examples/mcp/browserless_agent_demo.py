@@ -37,6 +37,7 @@ from dotenv import load_dotenv
 from pydantic import BaseModel, Field, PrivateAttr, ValidationError, field_validator
 
 from spoon_ai.agents.spoon_react_mcp import SpoonReactMCP
+from spoon_ai.llm.errors import LLMError
 from spoon_ai.tools.base import BaseTool
 from spoon_ai.tools.mcp_tool import MCPTool
 
@@ -805,6 +806,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 2
     except (BrowserlessToolsUnavailable, BrowserSessionLost, RuntimeError, TimeoutError) as exc:
         print(f"Run failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 1
+    except LLMError as exc:
+        # SpoonOS logs the underlying cause just before this line.
+        print(f"Run failed: LLM provider error: {exc}", file=sys.stderr)
         return 1
 
     print(json.dumps(output, indent=2))

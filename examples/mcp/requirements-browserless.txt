@@ -3,3 +3,7 @@
 fastmcp==2.12.5
 # MCP 1.16 uses a Pydantic helper removed in 2.12.
 pydantic>=2.10.4,<2.12
+# openai 3.x moved to httpx2 and rejects the httpx.Timeout that Spoon's
+# OpenAI-compatible providers pass, so those providers fail to start.
+# Verified live with openai 2.54.0.
+openai>=1.70.0,<3

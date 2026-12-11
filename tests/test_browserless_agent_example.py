@@ -638,3 +638,26 @@ def test_cli_runs_the_agent_and_prints_json(env, monkeypatch, capsys):
     assert json.loads(captured.out)["verification"]["ok"] is True
     assert server.calls[0]["proxy"] == {"proxy": "datacenter", "proxyCountry": "us"}
     assert TOKEN not in captured.out + captured.err
+
+
+def test_cli_reports_llm_provider_errors_and_closes_the_browser(env, monkeypatch, capsys):
+    from spoon_ai.llm.errors import ProviderUnavailableError
+
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    server = install(monkeypatch, FakeBrowserlessServer())
+    real_run = demo.run_browserless_agent
+    llm = scripted_llm(CATALOG_SCRIPT[:1])
+    first_step = LLMResponse(
+        content="", tool_calls=[CATALOG_SCRIPT[0]], finish_reason="tool_calls", native_finish_reason="tool_calls"
+    )
+    llm.ask_tool = AsyncMock(side_effect=[first_step, ProviderUnavailableError("openai")])
+
+    async def run_with_failing_llm(scenario, **kwargs):
+        return await real_run(scenario, llm=llm, **kwargs)
+
+    monkeypatch.setattr(demo, "run_browserless_agent", run_with_failing_llm)
+    assert demo.main([]) == 1
+    err = capsys.readouterr().err
+    assert "Run failed: LLM provider error" in err and TOKEN not in err
+    assert server.calls[-1]["commands"][-1]["method"] == "close"
+    assert server.browsers == {}
