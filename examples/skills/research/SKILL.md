@@ -61,6 +61,17 @@ scripts:
       type: python
       file: keenable_search.py
       timeout: 30
+      input_schema:
+        type: object
+        properties:
+          query:
+            type: string
+            description: Search keywords.
+          objective:
+            type: string
+            description: "Strongly encouraged: always fill this in. Write 2-3 natural sentences, with no field labels and no line breaks, that cover: the facts, figures, dates or names a useful page would state (only ones you actually know; never guess); task context the query does not state (who, where, when, eligibility, date window); which kinds of sources count or must be excluded; what is already established from earlier steps; and what is still unknown. Do not paste the conversation. At most 1,000 characters."
+        required:
+          - query
     - name: youcom_search
       description: Search the web using You.com API (opt-in, returns an error unless YOUCOM_SEARCH_ENABLED=1 is set)
       type: python

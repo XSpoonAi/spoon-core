@@ -17,6 +17,7 @@ PUBLIC_SEARCH_URL = "https://api.keenable.ai/v1/search/public"
 KEYED_SEARCH_URL = "https://api.keenable.ai/v1/search"
 APP_TITLE = "spoon-core"
 MAX_CONTENT_CHARS = 1000
+MAX_OBJECTIVE_CHARS = 1000
 ENABLE_ENV = "KEENABLE_SEARCH_ENABLED"
 
 
@@ -25,9 +26,13 @@ def is_enabled() -> bool:
     return os.environ.get(ENABLE_ENV, "").strip().lower() in ("1", "true", "yes")
 
 
-def search(query: str, max_results: int = 5) -> dict:
+def search(query: str, max_results: int = 5, objective: str | None = None) -> dict:
     """
     Search using the Keenable API (keyless unless KEENABLE_API_KEY is set).
+
+    ``objective`` is optional: what the agent is trying to achieve, which
+    Keenable's rerankers use. It is sent only when non-blank (trimmed, at most
+    MAX_OBJECTIVE_CHARS characters).
     """
     if not is_enabled():
         return {
@@ -46,10 +51,15 @@ def search(query: str, max_results: int = 5) -> dict:
     else:
         url = PUBLIC_SEARCH_URL
 
+    body = {"query": query, "max_results": max_results}
+    objective = (objective or "").strip()[:MAX_OBJECTIVE_CHARS].strip()
+    if objective:
+        body["objective"] = objective
+
     try:
         response = requests.post(
             url,
-            json={"query": query, "max_results": max_results},
+            json=body,
             headers=headers,
             timeout=20,
         )
@@ -89,10 +99,22 @@ def read_query(raw: str) -> str:
     return raw
 
 
+def read_objective(raw: str) -> str:
+    """Return the optional "objective" from a JSON object, else an empty string."""
+    try:
+        data = json.loads(raw.strip())
+    except ValueError:
+        return ""
+    if isinstance(data, dict) and isinstance(data.get("objective"), str):
+        return data["objective"]
+    return ""
+
+
 def main():
     """Main entry point."""
     # Read query from stdin
-    query = read_query(sys.stdin.read())
+    raw = sys.stdin.read()
+    query = read_query(raw)
 
     if not query:
         print(json.dumps({
@@ -102,7 +124,7 @@ def main():
         return
 
     # Perform search
-    result = search(query)
+    result = search(query, objective=read_objective(raw))
 
     # Output JSON result
     print(json.dumps(result, indent=2, ensure_ascii=False))

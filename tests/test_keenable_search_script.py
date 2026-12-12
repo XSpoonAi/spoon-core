@@ -13,14 +13,18 @@ from pathlib import Path
 
 import pytest
 import requests
+import yaml
 
 from spoon_ai.skills.executor import ScriptExecutor
 from spoon_ai.skills.models import ScriptType, SkillScript
+from spoon_ai.skills.script_tool import create_script_tools
 
 SCRIPT_PATH = (
     Path(__file__).parent.parent
     / "examples" / "skills" / "research" / "scripts" / "keenable_search.py"
 )
+
+SKILL_PATH = SCRIPT_PATH.parent.parent / "SKILL.md"
 
 spec = importlib.util.spec_from_file_location("keenable_search", SCRIPT_PATH)
 keenable_search = importlib.util.module_from_spec(spec)
@@ -196,6 +200,69 @@ async def test_executor_runs_script_disabled_by_default(monkeypatch):
     output = json.loads(result.stdout)
     assert output["status"] == "error"
     assert "KEENABLE_SEARCH_ENABLED=1" in output["message"]
+
+
+# Objective
+
+
+def test_request_body_unchanged_without_objective(monkeypatch, enabled, fake_post):
+    monkeypatch.delenv("KEENABLE_API_KEY", raising=False)
+    calls, _ = fake_post
+
+    for objective in (None, "", "  \n "):
+        keenable_search.search("solana validators", objective=objective)
+
+    assert [c["json"] for c in calls] == [{"query": "solana validators", "max_results": 5}] * 3
+
+
+def test_objective_is_trimmed_and_capped(monkeypatch, enabled, fake_post):
+    monkeypatch.delenv("KEENABLE_API_KEY", raising=False)
+    calls, _ = fake_post
+
+    keenable_search.search("q", objective="  Find the validator count.  ")
+    keenable_search.search("q", objective="x" * 1500)
+
+    assert calls[0]["json"]["objective"] == "Find the validator count."
+    assert calls[1]["json"]["objective"] == "x" * 1000
+
+
+def test_main_forwards_objective_from_json_stdin(monkeypatch, enabled, fake_post, capsys):
+    monkeypatch.delenv("KEENABLE_API_KEY", raising=False)
+    monkeypatch.setattr(
+        "sys.stdin",
+        io.StringIO('{"query": "eth staking", "objective": "Find current APR figures."}'),
+    )
+    calls, _ = fake_post
+
+    keenable_search.main()
+
+    assert calls[0]["json"] == {
+        "query": "eth staking",
+        "max_results": 5,
+        "objective": "Find current APR figures.",
+    }
+
+
+@pytest.mark.parametrize("raw", ["eth staking", '{"query": "eth staking"}', '{"objective": 3}'])
+def test_read_objective_empty_when_absent(raw):
+    assert keenable_search.read_objective(raw) == ""
+
+
+def test_objective_is_only_in_the_keenable_script_schema():
+    front = SKILL_PATH.read_text(encoding="utf-8").split("---")[1]
+    definitions = yaml.safe_load(front)["scripts"]["definitions"]
+    tools = {
+        tool.script.name: tool
+        for tool in create_script_tools(
+            "research", [SkillScript(**d) for d in definitions], str(SKILL_PATH.parent)
+        )
+    }
+
+    keenable = tools["keenable_search"].parameters
+    assert set(keenable["properties"]) == {"query", "objective"}
+    assert keenable["required"] == ["query"]
+    for name in ("tavily_search", "youcom_search"):
+        assert "objective" not in tools[name].parameters["properties"]
 
 
 # Result mapping and errors
