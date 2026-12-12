@@ -31,6 +31,10 @@ export KEENABLE_API_KEY=your-keenable-api-key   # optional
   script calls `POST https://api.keenable.ai/v1/search` and sends the key in
   the `X-API-Key` header. Both variables are in the executor's default
   `env_passthrough`. API reference: https://docs.keenable.ai/api-reference
+- Objective: the script's `input_schema` also offers the model an optional
+  `objective` (what it is trying to achieve), which Keenable's rerankers use.
+  It is sent only when non-blank (trimmed, at most 1000 characters); the other
+  search scripts do not have this argument.
 
 ## youcom_search (opt-in)
 
