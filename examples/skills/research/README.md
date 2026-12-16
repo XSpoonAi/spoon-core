@@ -1,6 +1,6 @@
 # Research skill
 
-Instructions for the agent are in `SKILL.md`. The skill registers three web
+Instructions for the agent are in `SKILL.md`. The skill registers four web
 search scripts in `scripts/`, which the skill executor runs with only the
 environment variables in `ScriptExecutor.env_passthrough`.
 
@@ -55,3 +55,23 @@ export YDC_API_KEY=your-you-com-api-key   # optional
   calls `POST https://ydc-index.io/v1/search` and sends the key in the
   `X-API-Key` header. Both variables are in the executor's default
   `env_passthrough`. API spec: https://you.com/specs/openapi_search_v1.yaml
+
+## webrouter_search (opt-in)
+
+Install WebRouter in the Python environment running Spoon, then enable the script.
+
+```bash
+python -m pip install 'webrouter>=0.19.0'
+export WEBROUTER_SEARCH_ENABLED=1
+```
+
+Activate the research skill and call `run_script_research_webrouter_search` with
+the query as `input`. The script returns up to five results in the same JSON
+format as the other search scripts.
+
+When enabled, WebRouter sends the query to You.com (`api.you.com`). If that
+backend fails or returns no results, it tries Exa (`mcp.exa.ai`), then Parallel
+(`search.parallel.ai`), while time remains. The query may reach multiple
+providers. Each provider applies its own anonymous limits. The script makes no
+requests when disabled and uses no API keys, even if provider keys are set in
+the environment.
