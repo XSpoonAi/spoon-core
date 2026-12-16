@@ -66,6 +66,11 @@ scripts:
       type: python
       file: youcom_search.py
       timeout: 30
+    - name: webrouter_search
+      description: Search the web with keyless provider fallback (opt-in, requires WEBROUTER_SEARCH_ENABLED=1)
+      type: python
+      file: webrouter_search.py
+      timeout: 30
 ---
 
 # Research Skill

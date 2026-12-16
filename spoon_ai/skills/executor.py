@@ -70,6 +70,8 @@ class ScriptExecutor:
             'KEENABLE_SEARCH_ENABLED', 'KEENABLE_API_KEY',
             # Opt-in You.com search in the research example skill
             'YOUCOM_SEARCH_ENABLED', 'YDC_API_KEY',
+            # Opt-in WebRouter search in the research example skill
+            'WEBROUTER_SEARCH_ENABLED',
         ]
 
         # Detect available interpreters
