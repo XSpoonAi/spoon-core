@@ -1,6 +1,6 @@
 # Research skill
 
-Instructions for the agent are in `SKILL.md`. The skill registers three web
+Instructions for the agent are in `SKILL.md`. The skill registers four web
 search scripts in `scripts/`, which the skill executor runs with only the
 environment variables in `ScriptExecutor.env_passthrough`.
 
@@ -55,3 +55,24 @@ export YDC_API_KEY=your-you-com-api-key   # optional
   calls `POST https://ydc-index.io/v1/search` and sends the key in the
   `X-API-Key` header. Both variables are in the executor's default
   `env_passthrough`. API spec: https://you.com/specs/openapi_search_v1.yaml
+
+## searchapi_search (opt-in)
+
+Disabled by default. Until you set `SEARCHAPI_SEARCH_ENABLED=1`, the script
+returns an error and sends nothing over the network.
+
+```bash
+export SEARCHAPI_SEARCH_ENABLED=1
+export SEARCHAPI_API_KEY=your-searchapi-api-key   # required
+```
+
+- Privacy: when enabled, each search query is sent to SearchApi's API at
+  `www.searchapi.io`, with your API key in the `Authorization` header.
+- Results: the script calls
+  `GET https://www.searchapi.io/api/v1/search?engine=google` and returns the
+  first Google results. Google gives some links as `google.com/goto` redirects.
+  The script keeps those links and adds the site to the title, for example
+  `Title (example.com)`.
+- API key: without `SEARCHAPI_API_KEY` the script returns an error. Both
+  variables are in the executor's default `env_passthrough`. API reference:
+  https://www.searchapi.io/docs/google

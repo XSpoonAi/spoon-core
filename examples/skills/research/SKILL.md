@@ -66,6 +66,11 @@ scripts:
       type: python
       file: youcom_search.py
       timeout: 30
+    - name: searchapi_search
+      description: Search Google using SearchApi (opt-in, returns an error unless SEARCHAPI_SEARCH_ENABLED=1 is set)
+      type: python
+      file: searchapi_search.py
+      timeout: 30
 ---
 
 # Research Skill
