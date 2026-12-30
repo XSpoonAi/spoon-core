@@ -6,6 +6,7 @@ Handles on-chain interactions with agent registries (IdentityRegistry only)
 from typing import List, Dict, Optional, Tuple, Union
 from web3 import Web3
 from web3.contract import Contract
+from web3.exceptions import ContractLogicError
 from web3.middleware import ExtraDataToPOAMiddleware
 from eth_account import Account
 from eth_utils import to_checksum_address
@@ -113,11 +114,13 @@ class ERC8004Client:
 
         Returns dict with owner, tokenURI, and common metadata fields.
         """
-        exists = self.identity_registry.functions.agentExists(agent_id).call()
-        if not exists:
+        # agentExists() is missing from the official ERC-8004 registry. ownerOf() is
+        # standard ERC-721 and reverts for unknown IDs, so it works on both versions.
+        try:
+            owner = self.identity_registry.functions.ownerOf(agent_id).call()
+        except ContractLogicError:
             return {"exists": False}
 
-        owner = self.identity_registry.functions.ownerOf(agent_id).call()
         token_uri = self.identity_registry.functions.tokenURI(agent_id).call()
 
         # Read common metadata keys (best-effort)
